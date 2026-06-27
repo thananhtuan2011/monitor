@@ -61,13 +61,15 @@ services:
     logging: *default-logging
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:${CADVISOR_VERSION:-v0.49.1}
+    # Note: v0.56+ is published to ghcr.io only (gcr.io stops at v0.55.1).
+    image: ghcr.io/google/cadvisor:${CADVISOR_VERSION:-v0.60.3}
     container_name: cadvisor
     restart: unless-stopped
     privileged: true
-    # Host Docker Engine dropped old API versions; cAdvisor's bundled docker
-    # client defaults to 1.41 and its docker factory fails to register (so
-    # metrics lose name/image labels). Pin the client to a supported version.
+    # Host Docker Engine requires API >= 1.44. cAdvisor < v0.56 bundles an old
+    # docker client (max API 1.41) whose factory fails to register, so metrics
+    # lose name/image labels. v0.56+ ships the moby client (Docker 25+/API 1.44+)
+    # and registers natively; DOCKER_API_VERSION is kept as a harmless override.
     environment:
       - DOCKER_API_VERSION=1.44
     volumes:

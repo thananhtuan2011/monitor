@@ -97,7 +97,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "exemplar": true,
-          "expr": "label_replace(sum(rate(container_cpu_usage_seconds_total{instance=~\"$host\", id=~\"/system.slice/docker-$container.*\"}[5m])) by (id) * 100, \"name\", \"$1\", \"id\", \"/system.slice/docker-(.{12}).*\")",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{instance=~\"$host\", name=~\"$container\"}[5m])) by (name) * 100",
           "hide": false,
           "interval": "",
           "legendFormat": "{{name}}",
@@ -211,7 +211,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "exemplar": true,
-          "expr": "label_replace(sum(container_memory_usage_bytes{instance=~\"$host\", id=~\"/system.slice/docker-$container.*\"}) by (id), \"name\", \"$1\", \"id\", \"/system.slice/docker-(.{12}).*\")",
+          "expr": "sum(container_memory_usage_bytes{instance=~\"$host\", name=~\"$container\"}) by (name)",
           "hide": false,
           "interval": "",
           "legendFormat": "{{name}}",
@@ -297,7 +297,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "label_replace(sum(container_memory_cache{instance=~\"$host\", id=~\"/system.slice/docker-$container.*\"}) by (id), \"name\", \"$1\", \"id\", \"/system.slice/docker-(.{12}).*\")",
+          "expr": "sum(container_memory_cache{instance=~\"$host\", name=~\"$container\"}) by (name)",
           "hide": false,
           "interval": "",
           "legendFormat": "{{name}}",
@@ -402,7 +402,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "label_replace(sum(rate(container_network_receive_bytes_total{instance=~\"$host\", id=~\"/system.slice/docker-$container.*\"}[5m])) by (id), \"name\", \"$1\", \"id\", \"/system.slice/docker-(.{12}).*\")",
+          "expr": "sum(rate(container_network_receive_bytes_total{instance=~\"$host\", name=~\"$container\"}[5m])) by (name)",
           "hide": false,
           "interval": "",
           "legendFormat": "{{name}}",
@@ -488,7 +488,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "label_replace(sum(rate(container_network_transmit_bytes_total{instance=~\"$host\", id=~\"/system.slice/docker-$container.*\"}[5m])) by (id), \"name\", \"$1\", \"id\", \"/system.slice/docker-(.{12}).*\")",
+          "expr": "sum(rate(container_network_transmit_bytes_total{instance=~\"$host\", name=~\"$container\"}[5m])) by (name)",
           "interval": "",
           "legendFormat": "{{name}}",
           "refId": "A"
@@ -633,7 +633,7 @@
       "pluginVersion": "8.4.4",
       "targets": [
         {
-          "expr": "label_replace((time() - container_start_time_seconds{instance=~\"$host\", id=~\"/system.slice/docker-$container.*\"})/86400, \"name\", \"$1\", \"id\", \"/system.slice/docker-(.{12}).*\")",
+          "expr": "(time() - container_start_time_seconds{instance=~\"$host\", name=~\"$container\"})/86400",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -737,7 +737,7 @@
         "useTags": false
       },
       {
-        "allValue": ".*",
+        "allValue": ".+",
         "current": {
           "selected": false,
           "text": "All",
@@ -747,7 +747,7 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(container_cpu_usage_seconds_total{id=~\"/system.slice/docker-.+\"}, id)",
+        "definition": "label_values(container_cpu_usage_seconds_total{name=~\".+\"}, name)",
         "hide": 0,
         "includeAll": true,
         "label": "Container",
@@ -755,11 +755,11 @@
         "name": "container",
         "options": [],
         "query": {
-          "query": "label_values(container_cpu_usage_seconds_total{id=~\"/system.slice/docker-.+\"}, id)",
+          "query": "label_values(container_cpu_usage_seconds_total{name=~\".+\"}, name)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 1,
-        "regex": "/docker-(.{12})/",
+        "regex": "",
         "skipUrlSync": false,
         "sort": 0,
         "tagValuesQuery": "",
