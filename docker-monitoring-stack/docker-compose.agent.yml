@@ -1,0 +1,65 @@
+# Agent stack for REMOTE servers (srv09, srv10) — exporters only.
+# The hub (srv08) runs the full Prometheus/Grafana/Alertmanager stack and
+# scrapes these exporters over the WireGuard overlay.
+#
+# Ports are bound to the WireGuard IP ONLY (not the public interface), so the
+# exporters are never exposed to the Internet. Set WG_IP per server in .env:
+#   srv09 -> WG_IP=10.8.0.2
+#   srv10 -> WG_IP=10.8.0.3
+# Bring the WireGuard interface up BEFORE this stack (docker must be able to
+# bind to the WG_IP). Then: docker compose -f docker-compose.agent.yml up -d
+version: '3.8'
+
+x-logging:
+  &default-logging
+  driver: "json-file"
+  options:
+    max-size: "1m"
+    max-file: "1"
+    tag: "{{.Name}}"
+
+services:
+  node-exporter:
+    image: prom/node-exporter:${NODE_EXPORTER_VERSION:-v1.5.0}
+    container_name: node-exporter
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.ignored-mount-points'
+      - "^/(sys|proc|dev|host|etc|rootfs/var/lib/docker/containers|rootfs/var/lib/docker/overlay2|rootfs/run/docker/netns|rootfs/var/lib/docker/aufs)($$|/)"
+    ports:
+      - '${WG_IP}:9100:9100'
+    logging: *default-logging
+
+  cadvisor:
+    # v0.56+ is published to ghcr.io only (gcr.io stops at v0.55.1).
+    image: ghcr.io/google/cadvisor:${CADVISOR_VERSION:-v0.60.3}
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    environment:
+      - DOCKER_API_VERSION=1.44
+    # Same CPU tuning as the hub: slow housekeeping, docker containers only,
+    # disable unused metric groups (kept: cpu, memory, network).
+    command:
+      - '--housekeeping_interval=15s'
+      - '--docker_only=true'
+      - '--store_container_labels=false'
+      - '--whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service,com.docker.compose.project.working_dir'
+      - '--disable_metrics=advtcp,cpu_topology,cpuset,disk,diskIO,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp'
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys
+      - /var/lib/docker:/var/lib/docker:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    devices:
+      - /dev/kmsg
+    ports:
+      - '${WG_IP}:8080:8080'
+    logging: *default-logging

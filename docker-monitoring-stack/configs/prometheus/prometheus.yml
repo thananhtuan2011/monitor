@@ -13,6 +13,12 @@ alerting:
       static_configs:
         - targets: ['alertmanager:9093']
 
+# Multi-server setup (3 servers over WireGuard):
+#   srv08 = hub  (this host) -> exporters reached via docker service names
+#   srv09 = 10.8.0.2 (WireGuard IP)
+#   srv10 = 10.8.0.3 (WireGuard IP)
+# The `instance` label is pinned to a friendly server name so the Grafana
+# dashboards ($host / $instance selectors) list srv08/srv09/srv10.
 scrape_configs:
   - job_name: prometheus
     static_configs:
@@ -28,12 +34,24 @@ scrape_configs:
 
   - job_name: node-exporter
     static_configs:
-      - targets: [ 'node-exporter:9100' ]
+      - targets: [ 'node-exporter:9100' ]   # srv08 (hub, docker network)
         labels:
-          container: 'node-exporter'
+          instance: 'srv08'
+      - targets: [ '10.8.0.2:9100' ]         # srv09
+        labels:
+          instance: 'srv09'
+      - targets: [ '10.8.0.3:9100' ]         # srv10
+        labels:
+          instance: 'srv10'
 
   - job_name: cadvisor
     static_configs:
-      - targets: [ 'cadvisor:8080' ]
+      - targets: [ 'cadvisor:8080' ]         # srv08 (hub, docker network)
         labels:
-          container: 'cadvisor'
+          instance: 'srv08'
+      - targets: [ '10.8.0.2:8080' ]         # srv09
+        labels:
+          instance: 'srv09'
+      - targets: [ '10.8.0.3:8080' ]         # srv10
+        labels:
+          instance: 'srv10'
